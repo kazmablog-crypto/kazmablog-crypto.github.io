@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hlásek – čte tvým hlasem</title>
+<meta name="description" content="Vyfoť stránku z knížky a Hlásek ji přečte tvým vlastním hlasem.">
+<meta name="theme-color" content="#1b1640">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hlásek">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --sky1:#1b1640; --sky2:#2c2466; --sky3:#4a3a8c;
+  --moon:#ffe08a; --moon-deep:#ffc94a;
+  --peach:#ffb4a2; --mint:#9be7c4; --lilac:#c9b6ff; --sky-blue:#9ad1ff;
+  --ink:#fff8ec; --ink-soft:#cfc6f0; --card:rgba(255,255,255,.08); --card-line:rgba(255,255,255,.14);
+  --danger:#ff8a8a;
+  --r:26px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{
+  font-family:"Baloo 2",ui-rounded,"Nunito","Segoe UI",system-ui,sans-serif;
+  color:var(--ink);
+  background:radial-gradient(120% 80% at 50% 0%,var(--sky3) 0%,var(--sky2) 38%,var(--sky1) 100%) fixed;
+  background-color:var(--sky1);
+  overflow-x:hidden;
+}
+.stars{position:fixed;inset:0;pointer-events:none;z-index:0}
+.stars i{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;opacity:.7;animation:tw 3s ease-in-out infinite}
+@keyframes tw{50%{opacity:.15;transform:scale(.6)}}
+main{position:relative;z-index:1;max-width:480px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
+.screen{display:none;animation:in .35s ease}
+.screen.on{display:block}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+h1,h2,h3{margin:0;line-height:1.1}
+p{margin:.4em 0;line-height:1.45}
+.muted{color:var(--ink-soft)}
+.small{font-size:.9rem}
+
+/* top bar */
+.bar{display:flex;align-items:center;justify-content:space-between;min-height:48px;margin-bottom:6px}
+.iconbtn{width:48px;height:48px;border-radius:50%;border:0;background:var(--card);color:var(--ink);font-size:1.4rem;cursor:pointer;display:grid;place-items:center}
+.iconbtn:active{transform:scale(.94)}
+.bar h2{font-size:1.35rem;font-weight:800}
+
+/* hero */
+.hero{text-align:center;padding:6px 0 10px}
+.mascot{width:150px;height:150px;display:block;margin:0 auto;animation:float 5s ease-in-out infinite;filter:drop-shadow(0 0 30px rgba(255,224,138,.35))}
+@keyframes float{50%{transform:translateY(-8px) rotate(-2deg)}}
+.logo{font-size:2.6rem;font-weight:800;letter-spacing:.5px;margin-top:2px}
+.logo span{color:var(--moon)}
+.tag{font-size:1.1rem;color:var(--ink-soft)}
+
+/* big buttons */
+.big{display:flex;align-items:center;gap:14px;width:100%;border:0;border-radius:var(--r);padding:16px 18px;margin:12px 0;
+  font:inherit;font-size:1.3rem;font-weight:800;color:#2a1f55;cursor:pointer;text-align:left;box-shadow:0 6px 0 rgba(0,0,0,.18);transition:transform .1s}
+.big:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.big .em{font-size:2rem;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.55);display:grid;place-items:center;flex:none}
+.big small{display:block;font-size:.92rem;font-weight:600;opacity:.75;margin-top:-2px}
+.big.peach{background:var(--peach)} .big.mint{background:var(--mint)} .big.lilac{background:var(--lilac)} .big.moon{background:var(--moon)} .big.blue{background:var(--sky-blue)}
+.big[disabled]{opacity:.45;pointer-events:none}
+.pill{border:0;border-radius:999px;padding:12px 20px;font:inherit;font-weight:700;font-size:1.05rem;cursor:pointer;background:var(--card);color:var(--ink);border:1px solid var(--card-line)}
+.pill.solid{background:var(--moon);color:#2a1f55;border-color:transparent}
+.pill.danger{color:var(--danger)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row.center{justify-content:center}
+.check{color:#2a1f55;background:rgba(255,255,255,.6);border-radius:999px;padding:0 8px;font-size:.85rem;margin-left:6px}
+
+/* cards */
+.card{background:var(--card);border:1px solid var(--card-line);border-radius:var(--r);padding:16px;margin:12px 0}
+.card h3{font-size:1.15rem;margin-bottom:4px}
+.steps{counter-reset:s;list-style:none;padding:0;margin:8px 0 0}
+.steps li{counter-increment:s;display:flex;gap:10px;align-items:center;padding:6px 0}
+.steps li::before{content:counter(s);width:30px;height:30px;border-radius:50%;background:var(--lilac);color:#2a1f55;font-weight:800;display:grid;place-items:center;flex:none}
+.steps li.done::before{content:"✓";background:var(--mint)}
+
+/* library */
+.shelf-title{display:flex;align-items:center;justify-content:space-between;margin:22px 4px 4px}
+.shelf-title h3{font-size:1.2rem}
+.books{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:8px}
+.book{position:relative;border-radius:18px 22px 22px 18px;padding:14px 12px 12px 18px;min-height:120px;border:0;font:inherit;color:#2a1f55;text-align:left;cursor:pointer;
+  box-shadow:inset 7px 0 0 rgba(0,0,0,.14),0 5px 0 rgba(0,0,0,.18);display:flex;flex-direction:column;justify-content:space-between}
+.book b{font-size:1.05rem;line-height:1.15;word-break:break-word}
+.book span{font-size:.82rem;opacity:.7;font-weight:600}
+.book .x{position:absolute;top:6px;right:6px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(255,255,255,.5);font-size:1rem;cursor:pointer;color:#2a1f55}
+.empty{text-align:center;padding:18px 8px}
+
+/* recording */
+.readme{background:rgba(255,248,236,.95);color:#2a1f55;border-radius:20px;padding:16px 18px;font-size:1.12rem;line-height:1.5;max-height:42vh;overflow:auto;margin:10px 0}
+.recbtn{width:132px;height:132px;border-radius:50%;border:0;margin:14px auto 6px;display:grid;place-items:center;background:var(--peach);color:#2a1f55;font:inherit;font-weight:800;font-size:1.05rem;cursor:pointer;box-shadow:0 0 0 10px rgba(255,180,162,.18),0 6px 0 rgba(0,0,0,.2)}
+.recbtn .dot{width:34px;height:34px;border-radius:50%;background:#e8505b;display:block;margin:0 auto 4px}
+.recbtn.on{animation:pulse 1.4s ease-in-out infinite}
+.recbtn.on .dot{border-radius:8px}
+@keyframes pulse{50%{box-shadow:0 0 0 22px rgba(255,180,162,.06),0 6px 0 rgba(0,0,0,.2)}}
+.timer{text-align:center;font-size:2rem;font-weight:800;font-variant-numeric:tabular-nums}
+.meter{height:10px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden;margin:6px 0 2px}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--peach),var(--moon),var(--mint));transition:width .3s}
+label.ok{display:flex;gap:10px;align-items:flex-start;margin:10px 2px;font-size:1rem}
+label.ok input{width:22px;height:22px;margin-top:2px;accent-color:var(--mint);flex:none}
+
+/* scan */
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.thumb{position:relative;aspect-ratio:3/4;border-radius:14px;overflow:hidden;background:#000}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.thumb .n{position:absolute;left:6px;top:6px;background:var(--moon);color:#2a1f55;border-radius:999px;font-weight:800;font-size:.8rem;padding:0 8px}
+.thumb .x{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;cursor:pointer}
+textarea,input[type=text],input[type=password],select{width:100%;border-radius:16px;border:1px solid var(--card-line);background:rgba(255,248,236,.96);color:#2a1f55;font:inherit;font-size:1.05rem;padding:12px 14px}
+textarea{min-height:40vh;line-height:1.5;resize:vertical}
+.field{margin:12px 0}
+.field > span{display:block;font-weight:700;margin:0 0 4px 4px}
+.progress{margin:14px 0}
+.progress .meter{height:14px}
+
+/* player */
+#player{text-align:center}
+.moonwrap{position:relative;width:200px;height:200px;margin:4px auto 6px}
+.moonwrap .mascot{width:200px;height:200px}
+.moonwrap.talk .mascot{animation:float 5s ease-in-out infinite,glow 1.6s ease-in-out infinite}
+@keyframes glow{50%{filter:drop-shadow(0 0 50px rgba(255,224,138,.7))}}
+.ptitle{font-size:1.5rem;font-weight:800;margin:0 8px}
+.pstatus{min-height:1.5em;color:var(--ink-soft)}
+.controls{display:flex;align-items:center;justify-content:center;gap:18px;margin:14px 0 8px}
+.ctrl{width:62px;height:62px;border-radius:50%;border:0;background:var(--card);color:var(--ink);font-size:1.6rem;cursor:pointer}
+.play{width:96px;height:96px;border-radius:50%;border:0;background:var(--moon);color:#2a1f55;font-size:2.4rem;cursor:pointer;box-shadow:0 6px 0 rgba(0,0,0,.2),0 0 40px rgba(255,224,138,.35)}
+.play:active,.ctrl:active{transform:scale(.95)}
+.ptext{text-align:left;background:var(--card);border:1px solid var(--card-line);border-radius:var(--r);padding:8px 16px;max-height:34vh;overflow:auto;margin-top:12px;scroll-behavior:smooth}
+.ptext p{padding:6px 8px;border-radius:12px;color:var(--ink-soft);font-size:1.08rem;transition:background .3s,color .3s;cursor:pointer}
+.ptext p.cur{background:rgba(255,224,138,.16);color:var(--ink)}
+.ptext p.done{opacity:.55}
+#dim{position:fixed;inset:0;background:#05040d;z-index:50;display:none;align-items:center;justify-content:center;flex-direction:column;color:#5a5480;font-size:1rem;text-align:center}
+#dim.on{display:flex}
+#dim .m{font-size:3rem;opacity:.5;animation:float 6s ease-in-out infinite}
+#goodnight{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;flex-direction:column;background:rgba(10,8,30,.85);text-align:center;padding:24px}
+#goodnight.on{display:flex}
+#goodnight h2{font-size:2.2rem;color:var(--moon)}
+
+/* toast */
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(150%);background:#fff8ec;color:#2a1f55;border-radius:18px;padding:12px 18px;font-weight:700;max-width:min(92vw,440px);z-index:60;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:transform .3s}
+#toast.on{transform:translateX(-50%) translateY(0)}
+#toast.err{background:#ffd9d9}
+a{color:var(--moon)}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="stars" id="stars" aria-hidden="true"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mascot" viewBox="0 0 200 200">
+    <circle cx="100" cy="110" r="72" fill="#ffe08a"/>
+    <circle cx="78" cy="88" r="9" fill="#ffd36b" opacity=".7"/>
+    <circle cx="130" cy="140" r="12" fill="#ffd36b" opacity=".7"/>
+    <circle cx="140" cy="96" r="6" fill="#ffd36b" opacity=".7"/>
+    <path d="M70 112q10 9 20 0" stroke="#5a3d2b" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M110 112q10 9 20 0" stroke="#5a3d2b" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <circle cx="66" cy="130" r="9" fill="#ffab91" opacity=".75"/>
+    <circle cx="134" cy="130" r="9" fill="#ffab91" opacity=".75"/>
+    <path d="M90 136q10 9 20 0" stroke="#5a3d2b" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M42 78Q70 20 150 34q-6 30-30 46Q80 64 42 78z" fill="#9b7bff"/>
+    <path d="M40 80q60-30 112-44" stroke="#c9b6ff" stroke-width="9" stroke-linecap="round" fill="none"/>
+    <circle cx="156" cy="32" r="13" fill="#fff8ec"/>
+    <path d="M168 150l4 8 8 2-8 3-3 8-3-8-8-3 8-2z" fill="#fff8ec"/>
+    <path d="M30 140l3 6 6 2-6 2-3 6-2-6-6-2 6-2z" fill="#fff8ec" opacity=".8"/>
+  </symbol>
+</svg>
+
+<main>
+<!-- HOME -->
+<section class="screen on" id="home">
+  <div class="bar">
+    <span></span>
+    <button class="iconbtn" data-go="settings" aria-label="Nastavení">⚙️</button>
+  </div>
+  <div class="hero">
+    <svg class="mascot"><use href="#mascot"/></svg>
+    <div class="logo">Hlá<span>sek</span></div>
+    <div class="tag">Knížky tvým hlasem. I když nejsi doma.</div>
+  </div>
+
+  <div class="card" id="setup">
+    <h3>Než začneme</h3>
+    <ol class="steps">
+      <li id="st-key">Vlož klíč ElevenLabs <a href="#" data-go="settings">(nastavení)</a></li>
+      <li id="st-voice">Nahraj svůj hlas (asi minutu)</li>
+      <li id="st-book">Vyfoť stránku z knížky</li>
+    </ol>
+    <p class="small muted" style="margin-top:8px">Bez klíče to jde taky: Hlásek čte zkušebním hlasem telefonu.</p>
+  </div>
+
+  <button class="big peach" data-go="voice"><span class="em">🎙️</span><span>Můj hlas<small id="voiceState">Ještě nenahraný</small></span></button>
+  <button class="big mint" data-go="scan"><span class="em">📷</span><span>Vyfotit knížku<small>Jedna nebo víc stránek</small></span></button>
+
+  <div class="shelf-title"><h3>📚 Moje knížky</h3></div>
+  <div class="books" id="books"></div>
+  <div class="empty muted hidden" id="noBooks">Zatím tu nic není.<br>Vyfoť první stránku a Hlásek ji přečte.</div>
+</section>
+
+<!-- VOICE -->
+<section class="screen" id="voice">
+  <div class="bar">
+    <button class="iconbtn" data-go="home" aria-label="Zpět">←</button>
+    <h2>Můj hlas</h2>
+    <span style="width:48px"></span>
+  </div>
+  <div id="voiceNeedKey" class="card hidden">
+    <h3>Nejdřív klíč</h3>
+    <p>Pro naučení tvého hlasu potřebuje Hlásek účet u ElevenLabs. Ten hlas umí napodobit nejlépe, i česky.</p>
+    <button class="pill solid" data-go="settings">Vložit klíč</button>
+  </div>
+  <div id="voiceBody">
+    <p>Klidně a pomalu přečti nahlas tenhle text, jako bys četl/a dětem. Stačí <b>1–2 minuty</b> v tiché místnosti.</p>
+    <div class="readme" id="readme">
+      Byl jednou jeden malý medvídek, který nechtěl jít spát. „Ještě chvilku,“ prosil maminku, „ještě jednu pohádku!“
+      Maminka se usmála, sedla si k němu na postel a otevřela velkou knihu. Za oknem svítil měsíc a hvězdičky mrkaly jedna po druhé.
+      „Víš,“ řekla tiše, „i hvězdičky jsou unavené. Celou noc hlídají, aby se všem dětem zdály krásné sny.“
+      Medvídek zívl. Přitulil se k polštáři a poslouchal, jak venku šumí les. Sova na větvi zahoukala: „Hů, hů, dobrou noc.“
+      A potok pod kopcem zpíval svou písničku, pořád dokola, tiše a pomalu.
+      Kde se vzala, tu se vzala, přiletěla k oknu malá světluška. Zakroužila nad postýlkou, zablikala a zašeptala:
+      „Zavři očička, já tu posvítím.“ Medvídek se usmál. Ráno ho čeká nový den, plný dobrodružství, kaluží a jahod.
+      Ale teď… teď je čas spát. Dobrou noc, medvídku. Dobrou noc, hvězdičky. Dobrou noc, celý světe.
+    </div>
+    <button class="recbtn" id="recBtn"><span><span class="dot"></span><span id="recLabel">Nahrávat</span></span></button>
+    <div class="timer" id="recTime">0:00</div>
+    <div class="meter"><i id="recMeter"></i></div>
+    <p class="small muted" style="text-align:center" id="recHint">Ideálně 60–120 vteřin</p>
+
+    <div id="recDone" class="hidden">
+      <audio id="recPlayback" controls style="width:100%;margin:10px 0"></audio>
+      <div class="field"><span>Jak se hlas jmenuje?</span><input type="text" id="voiceName" placeholder="Táta, Máma, Babička…" maxlength="40"></div>
+      <label class="ok"><input type="checkbox" id="consent"> <span>Je to můj vlastní hlas a souhlasím, že se z něj vytvoří umělý hlas pro čtení.</span></label>
+      <div class="row center">
+        <button class="pill" id="recAgain">Nahrát znovu</button>
+        <button class="pill solid" id="cloneBtn">Naučit Hláska můj hlas ✨</button>
+      </div>
+    </div>
+    <p class="small muted" style="text-align:center;margin-top:16px">Máš už nahrávku? <label style="color:var(--moon);cursor:pointer;text-decoration:underline">Nahrát soubor<input type="file" id="voiceFile" accept="audio/*" hidden></label></p>
+  </div>
+</section>
+
+<!-- SCAN -->
+<section class="screen" id="scan">
+  <div class="bar">
+    <button class="iconbtn" data-go="home" aria-label="Zpět">←</button>
+    <h2>Nová knížka</h2>
+    <span style="width:48px"></span>
+  </div>
+  <div id="scanPick">
+    <label class="big mint" style="cursor:pointer"><span class="em">📷</span><span>Vyfotit stránku<small>Fotku po fotce, klidně celou kapitolu</small></span>
+      <input type="file" id="camInput" accept="image/*" capture="environment" hidden></label>
+    <label class="big blue" style="cursor:pointer"><span class="em">🖼️</span><span>Vybrat z galerie<small>Můžeš vybrat víc fotek najednou</small></span>
+      <input type="file" id="galInput" accept="image/*" multiple hidden></label>
+    <div class="thumbs" id="thumbs"></div>
+    <button class="big moon hidden" id="ocrBtn"><span class="em">✨</span><span>Přečíst text z fotek<small id="ocrCount"></small></span></button>
+    <div class="progress hidden" id="ocrProg"><div class="meter"><i id="ocrMeter"></i></div><p class="small muted" id="ocrText" style="text-align:center"></p></div>
+    <p class="small muted" style="text-align:center">Tip: foť rovně, při dobrém světle, ať je vidět celá stránka.<br><a href="#" id="manualText">Nebo vlož text ručně</a></p>
+  </div>
+  <div id="scanEdit" class="hidden">
+    <div class="field"><span>Název</span><input type="text" id="bookTitle" placeholder="Např. Medvídek Pú – 3. kapitola" maxlength="80"></div>
+    <div class="field"><span>Text <span class="muted small">(můžeš opravit chyby)</span></span><textarea id="bookText"></textarea></div>
+    <p class="small muted" id="bookStats"></p>
+    <div class="row center">
+      <button class="pill" id="editBack">← Fotky</button>
+      <button class="pill solid" id="saveBook">Uložit a číst ▶</button>
+    </div>
+  </div>
+</section>
+
+<!-- PLAYER -->
+<section class="screen" id="player">
+  <div class="bar">
+    <button class="iconbtn" id="playerBack" aria-label="Zpět">←</button>
+    <span></span>
+    <button class="iconbtn" id="dimBtn" aria-label="Zhasnout obrazovku">🌙</button>
+  </div>
+  <div class="moonwrap" id="moonwrap"><svg class="mascot"><use href="#mascot"/></svg></div>
+  <h2 class="ptitle" id="pTitle"></h2>
+  <p class="pstatus" id="pStatus"></p>
+  <div class="controls">
+    <button class="ctrl" id="prevBtn" aria-label="Předchozí odstavec">⏮</button>
+    <button class="play" id="playBtn" aria-label="Přehrát">▶</button>
+    <button class="ctrl" id="nextBtn" aria-label="Další odstavec">⏭</button>
+  </div>
+  <div class="row center">
+    <button class="pill" id="sleepBtn">⏰ Usínání: vyp.</button>
+  </div>
+  <div class="ptext" id="pText"></div>
+</section>
+
+<!-- SETTINGS -->
+<section class="screen" id="settings">
+  <div class="bar">
+    <button class="iconbtn" data-go="home" aria-label="Zpět">←</button>
+    <h2>Nastavení</h2>
+    <span style="width:48px"></span>
+  </div>
+  <div class="card">
+    <h3>🔑 Klíč ElevenLabs</h3>
+    <p class="small muted">Hlásek používá ElevenLabs k naučení tvého hlasu a ke čtení. Klíč najdeš na
+      <a href="https://elevenlabs.io/app/settings/api-keys" target="_blank" rel="noopener">elevenlabs.io → API Keys</a>.
+      Klonování hlasu chce placený tarif (od Starter).</p>
+    <div class="field"><input type="password" id="apiKey" placeholder="sk_…" autocomplete="off"></div>
+    <div class="row"><button class="pill solid" id="saveKey">Uložit klíč</button><span class="small muted" id="keyInfo"></span></div>
+  </div>
+  <div class="card">
+    <h3>🗣️ Čtení</h3>
+    <div class="field"><span>Rychlost</span>
+      <select id="speed"><option value="0.85">Pomalu – na usínání</option><option value="0.95">Klidně</option><option value="1">Normálně</option></select></div>
+    <div class="field"><span>Kvalita</span>
+      <select id="model"><option value="eleven_multilingual_v2">Nejvěrnější hlas</option><option value="eleven_flash_v2_5">Úsporná (poloviční cena)</option></select></div>
+  </div>
+  <div class="card">
+    <h3>🧹 Data</h3>
+    <p class="small muted">Klíč, texty i nahrávky zůstávají jen v tomhle telefonu. Text ke čtení a tvoje nahrávka hlasu se posílají do ElevenLabs.</p>
+    <div class="row"><button class="pill danger" id="delVoice">Smazat můj hlas</button><button class="pill danger" id="delAll">Smazat všechny knížky</button></div>
+  </div>
+  <p class="small muted" style="text-align:center">Hlásek je pro čtení vlastních knížek doma. Nahrávky knížek nesdílej, chrání je autorské právo.</p>
+</section>
+</main>
+
+<div id="dim"><div class="m">🌙</div><p>Ťukni pro rozsvícení</p></div>
+<div id="goodnight"><svg class="mascot"><use href="#mascot"/></svg><h2>Dobrou noc</h2><p class="muted">Pohádka skončila. Krásné sny.</p><button class="pill" id="gnClose" style="margin-top:14px">Zavřít</button></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="lib/tesseract.min.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>
